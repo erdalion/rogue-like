@@ -1,5 +1,7 @@
 #include "raylib.h"
+#include "bsp_generator.h"
 #include "map.h"
+#include "rogue_generator.h"
 #include <cstdlib>
 #include <ctime>
 
@@ -15,21 +17,41 @@ int main()
     SetTargetFPS(60);
 
     DungeonMap map(mapWidth, mapHeight);
-    map.generate();
+    BSPGenerator bspGenerator;
+    RogueGenerator rogueGenerator;
+    bool useBSP = true;
+    auto regenerate = [&]()
+    {
+        if (useBSP)
+            bspGenerator.generate(map);
+        else
+            rogueGenerator.generate(map);
+    };
+    regenerate();
 
     while (!WindowShouldClose())
     {
+        if (IsKeyPressed(KEY_ONE))
+        {
+            useBSP = false;
+            regenerate();
+        }
+        if (IsKeyPressed(KEY_TWO))
+        {
+            useBSP = true;
+            regenerate();
+        }
         if (IsKeyPressed(KEY_R))
         {
-            map.generate();
+            regenerate();
         }
 
         BeginDrawing();
         ClearBackground(BLACK);
 
-        for (int y = 0; y < map.height; ++y)
+        for (int y = 0; y < map.height; y++)
         {
-            for (int x = 0; x < map.width; ++x)
+            for (int x = 0; x < map.width; x++)
             {
                 auto tile = map.getTile(x, y);
                 if (!tile || *tile == Tile::Void) continue;
@@ -60,7 +82,10 @@ int main()
             }
         }
 
-        DrawText("[R] Generate New Dungeon", 10, mapHeight * cellSize - 22, 16, LIGHTGRAY);
+        const char* label = useBSP
+            ? "[R] New Dungeon  [1] Rogue  [2] BSP (Current: BSP)"
+            : "[R] New Dungeon  [1] Rogue  [2] BSP (Current: Rogue)";
+        DrawText(label, 10, mapHeight * cellSize - 22, 16, LIGHTGRAY);
         EndDrawing();
     }
 
